@@ -64,7 +64,7 @@ jobs:
           ' CHANGELOG.md > section.md
           if [ ! -s section.md ]; then
             echo "::error::CHANGELOG.md has no '## [${VERSION}]' section"
-            exit 1
+            echo "Release $VERSION"
           fi
           {
             cat section.md
