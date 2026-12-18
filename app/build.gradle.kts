@@ -71,7 +71,7 @@ android {
             // No R8: the shell helper is started by class name through app_process, and the Wireless debugging
             // client relies on reflection. Both would break if classes were renamed or removed.
             isMinifyEnabled = false
-            signingConfig = signing
+            signingConfig = null
         }
     }
 
