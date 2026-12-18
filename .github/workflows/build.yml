@@ -41,7 +41,7 @@ jobs:
         run: ./gradlew :app:assembleRelease --no-daemon -PappVersionName=${{ steps.ver.outputs.name }}
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release-unsigned.apk "hyperdesk-${{ steps.ver.outputs.name }}.apk"
+        run: cp app/build/outputs/apk/release/app-release-unsigned.apk "hyperdesk-${{ steps.ver.outputs.name }}-unsigned.apk"
 
       - uses: actions/upload-artifact@v4
         with:
