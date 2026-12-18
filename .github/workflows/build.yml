@@ -13,8 +13,6 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    env:
-      HAS_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,10 +38,6 @@ jobs:
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
 
       - name: Build release APK
-        env:
-          ORG_GRADLE_PROJECT_hyperdeskReleaseStorePassword: ${{ secrets.RELEASE_STORE_PASSWORD }}
-          ORG_GRADLE_PROJECT_hyperdeskReleaseKeyAlias: ${{ secrets.RELEASE_KEY_ALIAS }}
-          ORG_GRADLE_PROJECT_hyperdeskReleaseKeyPassword: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --no-daemon -PappVersionName=${{ steps.ver.outputs.name }}
 
       - name: Name the APK
