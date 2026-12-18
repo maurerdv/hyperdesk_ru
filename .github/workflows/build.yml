@@ -53,7 +53,7 @@ jobs:
         env:
           VERSION: ${{ steps.ver.outputs.name }}
         run: |
-          APK="hyperdesk-${VERSION}.apk"
+          APK="hyperdesk-${VERSION}-unsigned.apk"
           sha256sum "$APK" > "$APK.sha256"
           # Section between "## [VERSION]" and the next "## [" heading.
           awk -v v="$VERSION" '
