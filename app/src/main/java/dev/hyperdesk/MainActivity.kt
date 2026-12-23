@@ -215,25 +215,25 @@ class MainActivity : ComponentActivity() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Label("HyperDesk", 28.sp, C.text, FontWeight.SemiBold)
-                        Label("A desktop on your external monitor", 14.sp, C.dim)
+                        Label("HDMI десктоп", 14.sp, C.dim)
                     }
-                    Pill("Setup guide") { showGuide = true }
+                    Pill("Настройка") { showGuide = true }
                     Spacer(Modifier.width(10.dp))
                     val ready = monitor != null && flags && service && running && helper
                     Box(
                         Modifier.clip(CircleShape).background(if (ready) Color(0x334ADE80) else C.field).padding(horizontal = 12.dp, vertical = 6.dp),
-                    ) { Label(if (ready) "Running" else if (monitor == null) "No monitor" else "Setup needed", 12.sp, if (ready) C.ok else C.dim, FontWeight.Medium) }
+                    ) { Label(if (ready) "Подключен" else if (monitor == null) "Не подключен" else "Требуется настройка", 12.sp, if (ready) C.ok else C.dim, FontWeight.Medium) }
                 }
 
                 Card("Status") {
-                    StatusRow("Monitor", monitor ?: "Not connected", monitor != null)
-                    StatusRow("Desktop mode", if (flags) "On" else "Off", flags) {
-                        if (!flags && canWrite) Pill("Turn on", accent = true) { Sys.enableFlags(this@MainActivity); flags = Sys.flagsOn(this@MainActivity) }
+                    StatusRow("Монитор", monitor ?: "Не подключен", monitor != null)
+                    StatusRow("Режим рабочего стола", if (flags) "Включен" else "Выключен", flags) {
+                        if (!flags && canWrite) Pill("Включить", accent = true) { Sys.enableFlags(this@MainActivity); flags = Sys.flagsOn(this@MainActivity) }
                     }
                     // "On" in Android's settings is not the same as actually running: check the live service too.
                     val live = service && running
-                    StatusRow("Taskbar service", if (live) "Running" else if (service) "Switched on but not running" else "Off", live) {
-                        if (!live) Pill(if (service && canWrite) "Restart" else if (canWrite) "Turn on" else "Open settings", accent = true) {
+                    StatusRow("Служба панели задач", if (live) "Запущена" else if (service) "Включена, но не запущена" else "Выключена", live) {
+                        if (!live) Pill(if (service && canWrite) "Перезапустить" else if (canWrite) "Включить" else "Открыть настройки", accent = true) {
                             when {
                                 service && canWrite -> Sys.ensureServiceBound(this@MainActivity)
                                 canWrite -> Sys.enableService(this@MainActivity)
@@ -241,13 +241,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    StatusRow("Window helper", if (helper) "Connected" else if (Adb.working) "Starting…" else "Not running", helper) {
+                    StatusRow("Оконный помощник", if (helper) "Запущен" else if (Adb.working) "Запуск…" else "Не запущен", helper) {
                         if (!helper && !Adb.working) Pill("Start", accent = true) { Adb.start(this@MainActivity) }
                     }
                     if (!helper) {
                         Label(
-                            "The helper moves, resizes and closes windows and keeps the mouse on the monitor. HyperDesk starts it through " +
-                                "the phone's own Wireless debugging, so no computer is needed. It needs Wi-Fi, and pairing once.",
+                            "Помощник перемещает, изменяет размеры и закрывает окна, удерживая мышь на мониторе. HyperDesk запускает его через " +
+                                " беспроводную отладку телефона, поэтому компьютер не требуется. Требуется Wi-Fi и однократное сопряжение.",
                             13.sp, C.dim, maxLines = 5,
                         )
                     }
@@ -257,10 +257,10 @@ class MainActivity : ComponentActivity() {
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF0B0C0E)).padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Label("Pair once", 14.sp, C.text, FontWeight.Medium)
+                            Label("Однократное сопряжение", 14.sp, C.text, FontWeight.Medium)
                             Label(
-                                "1. Open Developer options → Wireless debugging → Pair device with pairing code, and leave that dialog open " +
-                                    "(use split screen, a floating window, or the other display).\n2. Type the six-digit code here. The port fills in by itself.",
+                                "1. Откройте «Параметры разработчика» → «Беспроводная отладка» → «Сопряжение устройства кодом сопряжения» и оставьте это диалоговое окно открытым. " +
+                                    "(используйте разделение экрана, плавающее окно или другой дисплей).\n2. Введите сюда шестизначный код. Порт заполнится автоматически.",
                                 13.sp, C.dim, maxLines = 6,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
