@@ -248,7 +248,7 @@ class MainActivity : ComponentActivity() {
                         Label(
                             "Помощник перемещает, изменяет размеры и закрывает окна, удерживая мышь на мониторе. HyperDesk запускает его через " +
                                 " беспроводную отладку телефона, поэтому компьютер не требуется. Требуется Wi-Fi и однократное сопряжение.",
-                            13.sp, C.dim, maxLines = 5,
+                            13.sp, C.dim, maxLines = 6,
                         )
                     }
                     if (Adb.status.isNotEmpty() && !helper) Label(Adb.status, 13.sp, C.accent, maxLines = 4)
@@ -261,7 +261,7 @@ class MainActivity : ComponentActivity() {
                             Label(
                                 "1. Откройте «Параметры разработчика» → «Беспроводная отладка» → «Сопряжение устройства кодом сопряжения» и оставьте это диалоговое окно открытым. " +
                                     "(используйте разделение экрана, плавающее окно или другой дисплей).\n2. Введите сюда шестизначный код. Порт заполнится автоматически.",
-                                13.sp, C.dim, maxLines = 6,
+                                13.sp, C.dim, maxLines = 7,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Field(code, "Pairing code", Modifier.weight(1f)) { code = it.filter(Char::isDigit).take(6) }
