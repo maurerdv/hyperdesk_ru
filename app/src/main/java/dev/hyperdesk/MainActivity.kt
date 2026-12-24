@@ -214,7 +214,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Label("HyperDesk2", 28.sp, C.text, FontWeight.SemiBold)
+                        Label("HyperDesk", 28.sp, C.text, FontWeight.SemiBold)
                         Label("HDMI десктоп", 14.sp, C.dim)
                     }
                     Pill("Настройка") { showGuide = true }
