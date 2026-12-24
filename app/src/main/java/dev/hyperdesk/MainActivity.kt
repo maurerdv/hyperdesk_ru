@@ -407,12 +407,12 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Card("Мышь") {
-                    Shortcut("Drag title bar", "Move; drag to an edge or corner to snap, to the top to maximize")
-                    Shortcut("Double-click title", "Maximize or restore")
-                    Shortcut("Drag edges", "Resize")
-                    Shortcut("Right-click title", "Window menu with every snap layout")
-                    Shortcut("Right-click icon", "Window and pin options")
-                    Shortcut("Middle-click icon", "Close the app's windows")
+                    Shortcut("Перетаcкивание за заголовок", "Перемещение: к краю или углу для закрепления, к верхней границе для развертывания на весь экран")
+                    Shortcut("Двойной клик по заголовку", "Развернуть или восстановить")
+                    Shortcut("Перетаскивание границ", "Изменение размера")
+                    Shortcut("Клик правой кнопкой по заголовку", "Меню со всеми вариантами отображения окна")
+                    Shortcut("Клик правой кнопкой по значку", "Параметры окна и закрепления")
+                    Shortcut("Клик средней кнопкойпо значку", "Закрыть окно приложения")
                 }
 
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -520,7 +520,7 @@ class MainActivity : ComponentActivity() {
                             if (!paired) {
                                 GuideCard {
                                     Bullet("Нажмите кнопку ниже. Откроются параметры разработчика, и появится уведомление HyperDesk.")
-                                    Bullet("Откройте Беспроводную отладку → «Сопряжение устройства с помощью кода сопряжения»”.")
+                                    Bullet("Откройте Беспроводную отладку → «Сопряжение устройства с помощью кода сопряжения».")
                                     Bullet("Опустите панель уведомлений и введите код в HyperDesk. Держите диалог сопряжения открытым, пока вы это делаете.")
                                     Pill("Начать сопряжение", accent = true) { startPairing() }
                                 }
