@@ -83,13 +83,13 @@ class Bridge(private val svc: DeskService, val monitor: Display, private val cha
         )
         lp.setFitInsetsTypes(0)
         lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        lp.title = "HyperDesk bridge"
+        lp.title = "HyperDesk редим окон"
         lp.windowAnimations = 0
         try {
             wm.addView(r, lp)
             root = r
         } catch (e: Exception) {
-            android.util.Log.e("HyperDesk", "bridge window failed", e)
+            android.util.Log.e("HyperDesk", "ошибка режима окон", e)
         }
     }
 
@@ -127,7 +127,7 @@ class Bridge(private val svc: DeskService, val monitor: Display, private val cha
         ShellClient.createDisplay(s, width, height, dpi) { id ->
             requesting = false
             displayId = id
-            showStatus(if (id <= 0) "HyperDesk could not create its desktop display." else null)
+            showStatus(if (id <= 0) "HyperDesk не смог создать рабочий стол." else null)
             changed()
         }
     }
@@ -142,8 +142,8 @@ class Bridge(private val svc: DeskService, val monitor: Display, private val cha
         message?.text = when {
             error != null -> error
             displayId > 0 -> ""
-            !ShellClient.connected -> "HyperDesk is waiting for its window helper.\nOpen HyperDesk on the phone to start it."
-            else -> "Starting the desktop…"
+            !ShellClient.connected -> "HyperDesk ждёт запуска оконного прмощника. Откройте HyperDesk на телефоне, чтобы запустить его."
+            else -> "Запуск рабочего стола…"
         }
     }
 }
