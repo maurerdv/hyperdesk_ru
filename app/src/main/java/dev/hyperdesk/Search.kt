@@ -45,7 +45,7 @@ object Search {
         val looksLikeUrl = !q.contains(' ') && Regex("^[\\w-]+(\\.[\\w-]+)+(/.*)?$").matches(q.removePrefix("https://").removePrefix("http://"))
         if (looksLikeUrl) {
             val url = if (q.startsWith("http")) q else "https://$q"
-            out += Result(Icon.Globe, "Открыть $q", "Веб-сайт) { d -> d.startOnDesk(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            out += Result(Icon.Globe, "Открыть $q", "Веб-сайт") { d -> d.startOnDesk(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
         }
         out += Result(Icon.Globe, "Искать в интернете “$q”", "Веб") { d ->
             d.startOnDesk(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(q))))
