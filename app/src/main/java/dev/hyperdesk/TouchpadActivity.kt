@@ -63,7 +63,7 @@ class TouchpadActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra("клавиатура", false)) { wantKeyboard = true; if (resumed) setKeyboard(true) }
+        if (intent.getBooleanExtra("keyboard", false)) { wantKeyboard = true; if (resumed) setKeyboard(true) }
     }
 
     override fun onPause() {
