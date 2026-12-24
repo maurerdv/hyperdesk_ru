@@ -407,21 +407,21 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Card("Мышь") {
-                    Shortcut("Перетаcкивание за заголовок", "Перемещение: к краю или углу для закрепления, к верхней границе для развертывания на весь экран")
+                    Shortcut("Перетас-е за заголовок", "Перемещение: к краю или углу для закрепления, к верхней границе для развертывания на весь экран")
                     Shortcut("Двойной клик по заголовку", "Развернуть или восстановить")
                     Shortcut("Перетаскивание границ", "Изменение размера")
-                    Shortcut("Клик правой кнопкой по заголовку", "Меню со всеми вариантами отображения окна")
-                    Shortcut("Клик правой кнопкой по значку", "Параметры окна и закрепления")
-                    Shortcut("Клик средней кнопкойпо значку", "Закрыть окно приложения")
+                    Shortcut("Клик правой по заголовку", "Меню вариантов отображения окна")
+                    Shortcut("Клик правой по иконке", "Параметры окна и закрепления")
+                    Shortcut("Клик средней по иконке", "Закрыть окно приложения")
                 }
 
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Label("HyperDesk ${BuildConfig.VERSION_NAME}", 12.sp, C.dim, modifier = Modifier.weight(1f))
+                    Label("HyperDesk ${BuildConfig.VERSION_NAME} RU by MRD", 12.sp, C.dim, modifier = Modifier.weight(1f))
                     HoverBox(Modifier.height(30.dp), onClick = {
                         try {
                             startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/${BuildConfig.REPO}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         } catch (_: Exception) {}
-                    }) { Label("github.com/${BuildConfig.REPO}", 12.sp, C.dim, modifier = Modifier.padding(horizontal = 8.dp)) }
+                    }) { Label("github.com", 12.sp, C.dim, modifier = Modifier.padding(horizontal = 8.dp)) }
                 }
             }
         }
