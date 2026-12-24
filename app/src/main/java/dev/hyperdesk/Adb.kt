@@ -133,11 +133,11 @@ object Adb {
     private fun connect(app: Context): Link {
         var turnedOn = false
         if (!wirelessOn(app)) {
-            if (!Sys.canWrite(app)) throw IllegalStateException("Turn on Wireless debugging in Developer options first.")
+            if (!Sys.canWrite(app)) throw IllegalStateException("Сначала включите беспроводную отладку в параметрах разработчика.")
             Settings.Global.putInt(app.contentResolver, "adb_wifi_enabled", 1)
             turnedOn = true
             Thread.sleep(1500)
-            if (!wirelessOn(app)) throw IllegalStateException("Wireless debugging needs Wi-Fi to be connected.")
+            if (!wirelessOn(app)) throw IllegalStateException("Для беспроводной отладки необходимо подключение к Wi-Fi.")
         }
         val m = manager(app)
         var forgotten = false
@@ -161,8 +161,8 @@ object Adb {
             val wasPaired = Prefs.paired
             Prefs.paired = false
             throw IllegalStateException(
-                if (forgotten || wasPaired) "Not paired any more: the phone has forgotten HyperDesk's pairing, which happens after a system update. Pair again."
-                else "Not paired yet. Pair with Wireless debugging first.",
+                if (forgotten || wasPaired) "Не сопряжено: телефон «забыл» сопряжение с HyperDesk — такое случается после обновления системы. Выполните сопряжение снова."
+                else "Не сопряжено. Сначала выполните сопряжение для беспроводной отладки.",
             )
         }
         Prefs.paired = true
@@ -214,7 +214,7 @@ object Adb {
         if (quiet && now - lastAttempt < 20_000) return
         lastAttempt = now
         working = true
-        if (!quiet) status = "Connecting to Wireless debugging…"
+        if (!quiet) status = "Подключение к беспроводной отладке…"
         val app = ctx.applicationContext
         io.execute {
             var link: Link? = null
@@ -222,7 +222,7 @@ object Adb {
                 link = connect(app)
                 shell(link.m, startCommand(app))
                 val up = waitForHelper()
-                if (!quiet || up) status = if (up) "Helper started." else "Sent the start command, but the helper has not connected yet."
+                if (!quiet || up) status = if (up) "Помощник запущен." else "Команда на запуск отправлена, но помощник еще не запустился."
             } catch (t: Throwable) {
                 if (!quiet) status = (t.message ?: t.toString()).take(200)
             } finally {
@@ -243,7 +243,7 @@ object Adb {
         needsSecurityToggle = false
         status = ""
         val app = ctx.applicationContext
-        val labels = listOf("Permission to change settings", "Desktop mode", "Taskbar service", "Notifications on the monitor", "Keep running in the background", "Window helper")
+        val labels = listOf("Разрешение на изменение настроек", "Режим рабочего стола", "Служба панели задач", "Уведомления на мониторе", "Работа в фоне", "Оконный помощник")
         val state = IntArray(labels.size)
         fun publish() { steps = labels.mapIndexed { i, l -> Step(l, state[i]) } }
         publish()
@@ -255,7 +255,7 @@ object Adb {
                 state[i] = 1; publish()
                 val ok = block()
                 state[i] = if (ok) 2 else 3; publish()
-                if (!ok) throw IllegalStateException(status.ifEmpty { labels[i] + " could not be set up." })
+                if (!ok) throw IllegalStateException(status.ifEmpty { labels[i] + " не удалось настроить." })
             }
             try {
                 link = connect(app)
@@ -267,8 +267,8 @@ object Adb {
                     Thread.sleep(400)
                     if (Sys.canWrite(app)) return@step true
                     needsSecurityToggle = out.contains("Security", ignoreCase = true) || out.contains("GRANT_RUNTIME_PERMISSIONS")
-                    status = if (needsSecurityToggle) "The phone refused the permission. Turn on “USB debugging (Security settings)” in Developer options, then try again."
-                    else "The permission was not granted: " + out.take(140)
+                    status = if (needsSecurityToggle) "Телефон отклонил запрос на предоставление разрешения. Включите «Отладка по USB (настройки безопасности)» в разделе «Для разработчиков» и повторите попытку."
+                    else "Разрешение не получено: " + out.take(140)
                     false
                 }
                 step(1) { Sys.enableFlags(app); Sys.flagsOn(app) }
@@ -283,9 +283,9 @@ object Adb {
                 step(5) {
                     if (ShellClient.connected) return@step true
                     shell(m, startCommand(app))
-                    waitForHelper().also { if (!it) status = "The helper was started but has not connected yet. Try again in a moment." }
+                    waitForHelper().also { if (!it) status = "Помощник был запущен, но еще не подключился. Попробуйте снова через некоторое время." }
                 }
-                status = "Setup finished."
+                status = "Настройка завершена."
             } catch (t: Throwable) {
                 if (state.none { it == 3 } && at < state.size) { state[at] = 3; publish() }
                 if (status.isEmpty()) status = (t.message ?: t.toString()).take(200)
@@ -319,7 +319,7 @@ object Adb {
             try {
                 manager(app).pair("127.0.0.1", port, code.trim())
                 Prefs.paired = true
-                status = "Paired. Finishing setup…"
+                status = "Сопряжено. Завершение настройки…"
                 working = false
                 provision(app)
             } catch (t: Throwable) {
