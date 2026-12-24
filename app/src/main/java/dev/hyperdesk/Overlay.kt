@@ -61,7 +61,7 @@ class OverlayWindow(
         lp.y = y
         lp.setFitInsetsTypes(0)
         lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        lp.title = "HyperDesk2"
+        lp.title = "HyperDesk"
         try {
             desk.wm.addView(v, lp)
             view = v
