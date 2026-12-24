@@ -653,12 +653,12 @@ fun QuickPanelContent(desk: Desk) {
                     Tile(Modifier.weight(1f), Icon.Wifi, "Wi-Fi", wifi == true) {
                         val on = wifi != true
                         wifi = on
-                        ShellClient.request("sh", "svc wifi ${if (on) "Вкл" else "Выкл"}")
+                        ShellClient.request("sh", "svc wifi ${if (on) "enable" else "disable"}")
                     }
-                    Tile(Modifier.weight(1f), Icon.Bluetooth, "Bluetooth", on == true) {
+                    Tile(Modifier.weight(1f), Icon.Bluetooth, "Bluetooth", bt == true) {
                         val on = bt != true
                         bt = on
-                        ShellClient.request("sh", "svc bluetooth ${if (on) "Вкл" else "Выкл"}")
+                        ShellClient.request("sh", "svc bluetooth ${if (on) "enable" else "disable"}")
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
