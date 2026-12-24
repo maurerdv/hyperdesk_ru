@@ -225,7 +225,7 @@ class MainActivity : ComponentActivity() {
                     ) { Label(if (ready) "Подключен" else if (monitor == null) "Не подключен" else "Требуется настройка", 12.sp, if (ready) C.ok else C.dim, FontWeight.Medium) }
                 }
 
-                Card("Status") {
+                Card("Статус") {
                     StatusRow("Монитор", monitor ?: "Не подключен", monitor != null)
                     StatusRow("Режим рабочего стола", if (flags) "Включен" else "Выключен", flags) {
                         if (!flags && canWrite) Pill("Включить", accent = true) { Sys.enableFlags(this@MainActivity); flags = Sys.flagsOn(this@MainActivity) }
@@ -407,7 +407,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Card("Мышь") {
-                    Shortcut("Перетас-е за заголовок", "Перемещение: к краю или углу для закрепления, к верхней границе для развертывания на весь экран")
+                    Shortcut("Перетас-е за заголовок", "к краю или углу для закрепления, к верхней границе для развертывания на весь экран")
                     Shortcut("Двойной клик по заголовку", "Развернуть или восстановить")
                     Shortcut("Перетаскивание границ", "Изменение размера")
                     Shortcut("Клик правой по заголовку", "Меню вариантов отображения окна")
