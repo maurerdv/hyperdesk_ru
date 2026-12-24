@@ -11,15 +11,15 @@ object Search {
     private val settings = listOf(
         "Wi-Fi" to Settings.ACTION_WIFI_SETTINGS,
         "Bluetooth" to Settings.ACTION_BLUETOOTH_SETTINGS,
-        "Display" to Settings.ACTION_DISPLAY_SETTINGS,
-        "Sound and volume" to Settings.ACTION_SOUND_SETTINGS,
-        "Battery" to Intent.ACTION_POWER_USAGE_SUMMARY,
-        "Apps" to Settings.ACTION_APPLICATION_SETTINGS,
-        "Storage" to Settings.ACTION_INTERNAL_STORAGE_SETTINGS,
-        "Date and time" to Settings.ACTION_DATE_SETTINGS,
-        "Language and keyboard" to Settings.ACTION_INPUT_METHOD_SETTINGS,
-        "Developer options" to Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
-        "Accessibility" to Settings.ACTION_ACCESSIBILITY_SETTINGS,
+        "Дисплей" to Settings.ACTION_DISPLAY_SETTINGS,
+        "Звук и громкость" to Settings.ACTION_SOUND_SETTINGS,
+        "Батарея" to Intent.ACTION_POWER_USAGE_SUMMARY,
+        "Приложения" to Settings.ACTION_APPLICATION_SETTINGS,
+        "Память" to Settings.ACTION_INTERNAL_STORAGE_SETTINGS,
+        "Дата и время" to Settings.ACTION_DATE_SETTINGS,
+        "Язык и ввод" to Settings.ACTION_INPUT_METHOD_SETTINGS,
+        "Настройки разработчтка" to Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
+        "Специальные возможности" to Settings.ACTION_ACCESSIBILITY_SETTINGS,
     )
 
     fun results(query: String): List<Result> {
@@ -28,26 +28,26 @@ object Search {
         val out = ArrayList<Result>()
         calc(q)?.let { v ->
             val shown = if (v == Math.rint(v) && kotlin.math.abs(v) < 1e15) v.toLong().toString() else "%.8f".format(v).trimEnd('0').trimEnd('.')
-            out += Result(Icon.Equals, "$q = $shown", "Enter to copy") { d ->
+            out += Result(Icon.Equals, "$q = $shown", "Нажмите Enter чтобы скопировать") { d ->
                 d.svc.getSystemService(android.content.ClipboardManager::class.java)
                     .setPrimaryClip(android.content.ClipData.newPlainText("result", shown))
-                d.toast("Copied $shown")
+                d.toast("Скопировано $shown")
             }
         }
-        if ("hyperdesk settings".contains(q, ignoreCase = true) && q.length >= 2) {
-            out += Result(Icon.Gear, "HyperDesk settings", "Settings") { d -> d.launch(d.ctx.packageName) }
+        if ("настройки hyperdesk".contains(q, ignoreCase = true) && q.length >= 2) {
+            out += Result(Icon.Gear, "Настройки HyperDesk", "Настройки") { d -> d.launch(d.ctx.packageName) }
         }
         for ((name, action) in settings) {
             if (q.length >= 2 && name.contains(q, ignoreCase = true)) {
-                out += Result(Icon.Gear, name, "Phone settings") { d -> d.startOnDesk(Intent(action)) }
+                out += Result(Icon.Gear, name, "Настройки телефона") { d -> d.startOnDesk(Intent(action)) }
             }
         }
         val looksLikeUrl = !q.contains(' ') && Regex("^[\\w-]+(\\.[\\w-]+)+(/.*)?$").matches(q.removePrefix("https://").removePrefix("http://"))
         if (looksLikeUrl) {
             val url = if (q.startsWith("http")) q else "https://$q"
-            out += Result(Icon.Globe, "Open $q", "Website") { d -> d.startOnDesk(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            out += Result(Icon.Globe, "Открыть $q", "Веб-сайт) { d -> d.startOnDesk(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
         }
-        out += Result(Icon.Globe, "Search the web for “$q”", "Web") { d ->
+        out += Result(Icon.Globe, "Искать в интернете “$q”", "Веб") { d ->
             d.startOnDesk(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(q))))
         }
         return out
