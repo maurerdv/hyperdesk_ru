@@ -233,7 +233,7 @@ class MainActivity : ComponentActivity() {
                     // "On" in Android's settings is not the same as actually running: check the live service too.
                     val live = service && running
                     StatusRow("Служба панели задач", if (live) "Запущена" else if (service) "Включена, но не запущена" else "Выключена", live) {
-                        if (!live) Pill(if (service && canWrite) "Перезапустить" else if (canWrite) "Включить" else "Открыть настройки", accent = true) {
+                        if (!live) Pill(if (service && canWrite) "Перезапустить" else if (canWrite) "Запустить" else "Открыть настройки", accent = true) {
                             when {
                                 service && canWrite -> Sys.ensureServiceBound(this@MainActivity)
                                 canWrite -> Sys.enableService(this@MainActivity)
@@ -242,7 +242,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     StatusRow("Оконный помощник", if (helper) "Запущен" else if (Adb.working) "Запуск…" else "Не запущен", helper) {
-                        if (!helper && !Adb.working) Pill("Start", accent = true) { Adb.start(this@MainActivity) }
+                        if (!helper && !Adb.working) Pill("Запустить", accent = true) { Adb.start(this@MainActivity) }
                     }
                     if (!helper) {
                         Label(
@@ -282,7 +282,7 @@ class MainActivity : ComponentActivity() {
                     if (incomplete && Prefs.paired && !Adb.working) {
                         Pill("Завершить настройку", accent = true) { Adb.provision(this@MainActivity) }
                     } else if (!canWrite && !Prefs.paired) {
-                        Label("HyperDesk еще не настроен. Руководство по настройке состоит из трех этапов без использования компьютера..", 13.sp, C.dim, maxLines = 4)
+                        Label("HyperDesk еще не настроен. Руководство по настройке состоит из трех этапов без использования компьютера.", 13.sp, C.dim, maxLines = 4)
                         Pill("Открыть руководство по настройке", accent = true) { showGuide = true }
                     }
                 }
@@ -330,12 +330,12 @@ class MainActivity : ComponentActivity() {
                 Card("Телефон в качестве тачпада") {
                     Label("Используйте экран телефона в качестве сенсорной панели и клавиатуры для монитора, когда мышь не подключена.", 13.sp, C.dim, maxLines = 4)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Pill("Оькрыть тачпад", accent = true) { TouchpadActivity.open(this@MainActivity) }
+                        Pill("Открыть тачпад", accent = true) { TouchpadActivity.open(this@MainActivity) }
                     }
                     Toggle("Открывать автоматически", "Когда подключен монитор и не найдена мышь.", autoTouchpad) {
                         autoTouchpad = it; Prefs.autoTouchpad = it
                     }
-                    Toggle("Клавиатура по требованию", "По умолчанию отключено: выбор текстового поля на мониторе вызывает клавиатуру телефона, когда клавиатура не подключена.", autoKeyboard) {
+                    Toggle("Клавиатура по требованию", "Выбор текстового поля на мониторе вызывает клавиатуру нв телефоне, если клавиатура не подключена.", autoKeyboard) {
                         autoKeyboard = it; Prefs.autoKeyboard = it
                     }
                 }
@@ -352,7 +352,7 @@ class MainActivity : ComponentActivity() {
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Label("Используйте ваще изображение в качестве обоев", 15.sp, C.text, maxLines = 3)
-                            Pill(if (photoPreview != null) "Выбрать другое изобр." else "Выберите изобр.") { pickPhoto.launch("image/*") }
+                            Pill(if (photoPreview != null) "Выбрать другое" else "Выберите изобр.") { pickPhoto.launch("image/*") }
                         }
                     }
                     Label("Акцентный цвет", 15.sp, C.text)
@@ -370,7 +370,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
-                    Toggle("Панель задач слева", "Кнопка «Пуск» и приложения расположены слева, а не посередине..", taskbarLeft) {
+                    Toggle("Панель задач слева", "Кнопка «Пуск» и приложения расположены слева, а не посередине.", taskbarLeft) {
                         taskbarLeft = it; Prefs.taskbarLeft = it
                         DeskService.instance?.desk?.taskbarLeft = it
                     }
@@ -396,7 +396,7 @@ class MainActivity : ComponentActivity() {
                 Card("Сочетания клавиш") {
                     Shortcut("Meta", "Открыть или закрыть меню «Пуск»")
                     Shortcut("Alt + Tab", "Переключение между окнами")
-                    Shortcut("Meta + 1 … 9", "Открыть или переключить приложение на панели")
+                    Shortcut("Meta + 1 … 9", "Открыть или переключить окно")
                     Shortcut("Meta + ← / →", "Закрепить окно слева или справа")
                     Shortcut("Meta + ↑ / ↓", "Развернуть / свернуть")
                     Shortcut("Meta + F  or  F11", "Полноэкранный режим для текущего окна")
@@ -488,13 +488,13 @@ class MainActivity : ComponentActivity() {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     when (step) {
                         0 -> {
-                            GuideTitle("Добро пожаловать в HyperDesk", "Превращает внешний монитор в рабочий стол: окна, которые можно перемещать и изменять размер, панель задач, меню «Пуск» и сочетания клавиш..")
+                            GuideTitle("Добро пожаловать в HyperDesk", "Превращает внешний монитор в рабочий стол: окна, которые можно перемещать и изменять размер, панель задач, меню «Пуск» и сочетания клавиш.")
                             GuideCard {
-                                Bullet("Монитор, подключенный к порту USB-C телефона напрямую или через док-станцию..")
+                                Bullet("Монитор, подключенный к порту USB-C телефона напрямую или через док-станцию.")
                                 Bullet("Мышь и клавиатура не обязательны. Без них телефон становится тачпадом и клавиатурой.")
                                 Bullet("Wi-Fi, для настройки и после каждой перезагрузки телефона. Компьютер не нужен.")
                             }
-                            Label("Настройка состоит из трех коротких шагов, и все это на этом телефоне: включите беспроводную отладку, введите код сопряжения, а HyperDesk сделает все остальное..", 14.sp, C.dim, maxLines = 6)
+                            Label("Настройка состоит из трех коротких шагов, и все это на этом телефоне: включите беспроводную отладку, введите код сопряжения, а HyperDesk сделает все остальное.", 14.sp, C.dim, maxLines = 6)
                         }
                         1 -> {
                             GuideTitle("Включите беспроводную отладку", "HyperDesk настраивается через собственное отладочное соединение телефона. Информация не покидает телефон.")
@@ -515,7 +515,7 @@ class MainActivity : ComponentActivity() {
                             if (paired) Label("Уже сопряжено, поэтому HyperDesk теперь может самостоятельно включать беспроводную отладку.", 13.sp, C.dim, maxLines = 3)
                         }
                         2 -> {
-                            GuideTitle("Выполните сопряжение HyperDesk с этим телефоном", "Шестизначный код, вводится один раз. Вам не нужно будет делать это снова.")
+                            GuideTitle("Выполните сопряжение HyperDesk с телефоном", "Шестизначный код, вводится один раз. Вам не нужно делать это снова.")
                             GuideStatus(paired, "Сопряжено", if (Adb.working) "Сопряжение…" else "Не сопряжено")
                             if (!paired) {
                                 GuideCard {
@@ -526,7 +526,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 if (Adb.status.isNotEmpty()) Label(Adb.status, 13.sp, C.accent, maxLines = 4)
                                 HoverBox(Modifier.height(34.dp), onClick = { manual = !manual }) {
-                                    Label(if (manual) "Скрыть" else "Вместо этого введите код здесь", 13.sp, C.dim, modifier = Modifier.padding(horizontal = 8.dp))
+                                    Label(if (manual) "Скрыть" else "Или введите код здесь", 13.sp, C.dim, modifier = Modifier.padding(horizontal = 8.dp))
                                 }
                                 if (manual) GuideCard {
                                     Label("Диалоговое окно сопряжения должно оставаться видимым на разделенном экране или в плавающем окне. Порт заполнится автоматически.", 13.sp, C.dim, maxLines = 4)
@@ -540,10 +540,10 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                                 HoverBox(Modifier.height(34.dp), onClick = { computer = !computer }) {
-                                    Label(if (computer) "Hide" else "Use a computer instead", 13.sp, C.dim, modifier = Modifier.padding(horizontal = 8.dp))
+                                    Label(if (computer) "Скрыть" else "Или используйте компьютер", 13.sp, C.dim, modifier = Modifier.padding(horizontal = 8.dp))
                                 }
                                 if (computer) GuideCard {
-                                    Label("Подключите телефон к компьютеру по adb. HyperDesk сможет сам включит режим рабочего стола и панель задач; оконный помощник запустится с помощью скрипта /start-helper.sh из репозитория HyperDesk.", 13.sp, C.dim, maxLines = 4)
+                                    Label("Подключите телефон к компьютеру по adb. HyperDesk сможет сам включить режим рабочего стола и панель задач. Оконный помощник запустится с помощью скрипта /start-helper.sh из репозитория HyperDesk.", 13.sp, C.dim, maxLines = 5)
                                     Code("adb shell pm grant dev.hyperdesk android.permission.WRITE_SECURE_SETTINGS")
                                 }
                             }
