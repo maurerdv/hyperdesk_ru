@@ -128,8 +128,8 @@ class TouchpadActivity : Activity() {
             return b
         }
         // Hold these for a drag or a held right button, like the buttons under a laptop touchpad.
-        button("Левая кн.", 2f, onTouch = { down -> ShellClient.pointer(Pointer.BUTTON, BTN_LEFT, if (down) 1 else 0) })
-        button("Правая кн.", 2f, onTouch = { down -> ShellClient.pointer(Pointer.BUTTON, BTN_RIGHT, if (down) 1 else 0) })
+        button("Левая кнопка", 2f, onTouch = { down -> ShellClient.pointer(Pointer.BUTTON, BTN_LEFT, if (down) 1 else 0) })
+        button("Правая кнопка", 2f, onTouch = { down -> ShellClient.pointer(Pointer.BUTTON, BTN_RIGHT, if (down) 1 else 0) })
         button("Клавиатура", 1.6f, onClick = ::toggleKeyboard)
         button("Димер", 1f, onClick = { dim = !dim; applyDim() })
         root.addView(buttons)
