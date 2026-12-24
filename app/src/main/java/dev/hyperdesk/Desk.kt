@@ -117,7 +117,7 @@ class Desk(val svc: DeskService, val display: Display, val captureId: Int = disp
         // A hair-thin strip along the top edge: pushing the pointer against it offers the way out.
         fsEdge.show(WindowManager.LayoutParams.MATCH_PARENT, dp(2), Gravity.TOP, 0, 0)
         hideSystemNav(true)
-        toast("Full screen · Meta+F, F11 or the top edge to leave")
+        toast("Полный экран · Meta+F, F11 или верхний край экрана, чтобы выйти")
         svc.scheduleRefresh(60)
     }
 
@@ -306,7 +306,7 @@ class Desk(val svc: DeskService, val display: Display, val captureId: Int = disp
                 Prefs.dotsManaged = false
             }
         } catch (e: SecurityException) {
-            android.util.Log.w("HyperDesk", "cannot change disable_decoration_dot (grant WRITE_SECURE_SETTINGS)")
+            android.util.Log.w("HyperDesk", "невозможно изменить disable_decoration_dot (grant WRITE_SECURE_SETTINGS)")
         }
     }
 
@@ -489,7 +489,7 @@ class Desk(val svc: DeskService, val display: Display, val captureId: Int = disp
         hideQuick()
         // Let the panel disappear before the capture.
         ui.postDelayed({
-            ShellClient.request("shot", captureId) { path -> toast(if (path != null) "Screenshot saved to Pictures/Screenshots" else "Screenshot failed") }
+            ShellClient.request("shot", captureId) { path -> toast(if (path != null) "Снимок экрана сохранён в папку «Изображения/Снимки экрана»" else "Ошибка создания скриншота") }
         }, 250)
     }
 
@@ -509,30 +509,30 @@ class Desk(val svc: DeskService, val display: Display, val captureId: Int = disp
         val t = tasks.firstOrNull { it.pkg == e.pkg }
         val items = ArrayList<MenuItem>()
         if (t != null && helper) {
-            items += MenuItem(if (isMaximized(t.bounds)) "Restore size" else "Maximize") { toggleMaximize(t) }
-            items += MenuItem("Snap left") { snap(t, true) }
-            items += MenuItem("Snap right") { snap(t, false) }
-            items += MenuItem(if (isMinimized(t)) "Show" else "Minimize") { if (isMinimized(t)) activate(t) else minimize(t) }
-            items += MenuItem("New window") { newWindow(e.pkg) }
-            items += MenuItem("Move to phone screen") { moveToPhone(t) }
+            items += MenuItem(if (isMaximized(t.bounds)) "Восстановить размер" else "Развернуть") { toggleMaximize(t) }
+            items += MenuItem("Прикрепить слева") { snap(t, true) }
+            items += MenuItem("Прикрепить справа") { snap(t, false) }
+            items += MenuItem(if (isMinimized(t)) "Показать" else "Свернуть") { if (isMinimized(t)) activate(t) else minimize(t) }
+            items += MenuItem("Новое окно") { newWindow(e.pkg) }
+            items += MenuItem("Перенести на телефон") { moveToPhone(t) }
         } else if (t == null) {
-            items += MenuItem("Open") { launch(e.pkg) }
+            items += MenuItem("Открыть") { launch(e.pkg) }
         }
-        items += MenuItem(if (e.pinned) "Unpin from taskbar" else "Pin to taskbar") { togglePin(e.pkg) }
-        if (t != null && helper) items += MenuItem("Close", danger = true) { close(t) }
+        items += MenuItem(if (e.pinned) "Открепить от панели задач" else "Закрепить на панели задач") { togglePin(e.pkg) }
+        if (t != null && helper) items += MenuItem("Закрыть", danger = true) { close(t) }
         return items
     }
 
     /** Right-click on a title bar: the window's own menu, with every snap layout. */
     fun showWindowMenu(x: Int, y: Int, t: Task) {
         val items = ArrayList<MenuItem>()
-        items += MenuItem(if (isMaximized(t.bounds)) "Restore size" else "Maximize") { toggleMaximize(t) }
-        items += MenuItem("Full screen") { toggleFullscreen(t) }
-        items += MenuItem("Minimize") { minimize(t) }
+        items += MenuItem(if (isMaximized(t.bounds)) "Восстановить размер" else "Развернуть") { toggleMaximize(t) }
+        items += MenuItem("На весь экран") { toggleFullscreen(t) }
+        items += MenuItem("Свернуть") { minimize(t) }
         for ((name, r) in layouts()) items += MenuItem(name) { rememberNormal(t, t.bounds); place(t, r) }
-        items += MenuItem("New window") { newWindow(t.pkg) }
-        items += MenuItem("Move to phone screen") { moveToPhone(t) }
-        items += MenuItem("Close", danger = true) { close(t) }
+        items += MenuItem("Новое окно") { newWindow(t.pkg) }
+        items += MenuItem("Отправить на телефон") { moveToPhone(t) }
+        items += MenuItem("Закрыть", danger = true) { close(t) }
         dismissPopup()
         hideTip()
         val w = OverlayWindow(this, focusable = false, onOutside = { dismissPopup() }) { PopupContent(items) { dismissPopup() } }
@@ -559,7 +559,7 @@ class Desk(val svc: DeskService, val display: Display, val captureId: Int = disp
         try {
             svc.startActivity(intent, opts.toBundle().apply { putInt("android.activity.windowingMode", MODE_WINDOW) })
         } catch (e: Exception) {
-            toast("Nothing on the phone can open that")
+            toast("Ничто на телефоне не может это открыть.")
         }
         svc.scheduleRefresh(150)
     }
@@ -702,9 +702,9 @@ class Desk(val svc: DeskService, val display: Display, val captureId: Int = disp
 
     /** Named snap layouts across the width of the work area. */
     private fun layouts(): List<Pair<String, Rect>> = listOf(
-        "Left half" to leftHalf(), "Right half" to rightHalf(),
-        "Left third" to frac(0f, 1 / 3f), "Middle third" to frac(1 / 3f, 2 / 3f), "Right third" to frac(2 / 3f, 1f),
-        "Left two thirds" to frac(0f, 2 / 3f), "Right two thirds" to frac(1 / 3f, 1f),
+        "Левая половина" to leftHalf(), "Правая половина" to rightHalf(),
+        "Левая треть" to frac(0f, 1 / 3f), "Центральная треть" to frac(1 / 3f, 2 / 3f), "Правая треть" to frac(2 / 3f, 1f),
+        "Левые две трети" to frac(0f, 2 / 3f), "Правые две трети" to frac(1 / 3f, 1f),
     )
 
     /** True for maximized and snapped rectangles, which are states rather than sizes worth remembering. */
@@ -764,7 +764,7 @@ class Desk(val svc: DeskService, val display: Display, val captureId: Int = disp
             val bundle = opts.toBundle().apply { putInt("android.activity.windowingMode", MODE_WINDOW) }
             svc.startActivity(intent, bundle)
         } catch (e: Exception) {
-            android.util.Log.w("HyperDesk", "launch $pkg failed", e)
+            android.util.Log.w("HyperDesk", "Запуск $pkg неудачен", e)
         }
         svc.scheduleRefresh(150)
     }
