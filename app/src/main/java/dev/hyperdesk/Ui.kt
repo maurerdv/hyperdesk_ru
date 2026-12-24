@@ -655,7 +655,7 @@ fun QuickPanelContent(desk: Desk) {
                         wifi = on
                         ShellClient.request("sh", "svc wifi ${if (on) "Вкл" else "Выкл"}")
                     }
-                    Tile(Modifier.weight(1f), Icon.Bluetooth, "Bluetooth",on true) {
+                    Tile(Modifier.weight(1f), Icon.Bluetooth, "Bluetooth", on == true) {
                         val on = bt != true
                         bt = on
                         ShellClient.request("sh", "svc bluetooth ${if (on) "Вкл" else "Выкл"}")
