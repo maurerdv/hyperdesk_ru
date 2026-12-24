@@ -335,7 +335,7 @@ class MainActivity : ComponentActivity() {
                     Toggle("Открывать автоматически", "Когда подключен монитор и не найдена мышь.", autoTouchpad) {
                         autoTouchpad = it; Prefs.autoTouchpad = it
                     }
-                    Toggle("Клавиатура по требованию", "Выбор текстового поля на мониторе вызывает клавиатуру нв телефоне, если клавиатура не подключена.", autoKeyboard) {
+                    Toggle("Клавиатура по требованию", "Выбор текстового поля на мониторе вызывает клавиатуру на телефоне, если клавиатура не подключена.", autoKeyboard) {
                         autoKeyboard = it; Prefs.autoKeyboard = it
                     }
                 }
