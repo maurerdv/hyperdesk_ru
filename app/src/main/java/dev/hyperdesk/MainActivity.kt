@@ -352,7 +352,7 @@ class MainActivity : ComponentActivity() {
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Label("Используйте ваще изображение в качестве обоев", 15.sp, C.text, maxLines = 3)
-                            Pill(if (photoPreview != null) "Выбрать другое" else "Выберите изобр.") { pickPhoto.launch("image/*") }
+                            Pill(if (photoPreview != null) "Выбрать другое" else "Выбрать изображ.") { pickPhoto.launch("image/*") }
                         }
                     }
                     Label("Акцентный цвет", 15.sp, C.text)
