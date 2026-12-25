@@ -89,10 +89,9 @@ class TouchpadActivity : Activity() {
         super.onDestroy()
     }
 
-    /** Pulls Android's global input focus back to display 0 (phone) so the soft keyboard can open/stay open. */
+    /** Taps the empty 1x1 top-left corner of display 0 so Android returns global input focus from the monitor to the phone. */
     private fun focusPhoneDisplay(then: () -> Unit) {
-        // Sending a harmless key/touch focus nudge to display 0 returns global input focus from the external monitor
-        ShellClient.request("sh", "input -d 0 keyevent 0") {
+        ShellClient.request("sh", "input -d 0 tap 1 1") {
             typer.post(then)
         }
     }
@@ -107,7 +106,7 @@ class TouchpadActivity : Activity() {
                 typer.postDelayed({
                     typer.requestFocus()
                     imm.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
-                }, 80)
+                }, 60)
             }
         } else {
             typer.visibility = View.GONE
@@ -122,7 +121,12 @@ class TouchpadActivity : Activity() {
             focusPhoneDisplay {
                 if (keepKeyboardOpen) {
                     typer.requestFocus()
-                    getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
+                    typer.postDelayed({
+                        if (keepKeyboardOpen) {
+                            typer.requestFocus()
+                            getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
+                        }
+                    }, 60)
                 }
             }
         }, 120)
