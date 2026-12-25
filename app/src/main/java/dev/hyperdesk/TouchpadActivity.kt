@@ -60,6 +60,7 @@ class TouchpadActivity : Activity() {
     private var dim = true
     private var resumed = false
     private var wantKeyboard = false
+    private var keepKeyboardOpen = false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -71,12 +72,21 @@ class TouchpadActivity : Activity() {
         super.onPause()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && keepKeyboardOpen) {
+            typer.requestFocus()
+            getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, 0)
+        }
+    }
+
     override fun onDestroy() {
         if (instance === this) instance = null
         super.onDestroy()
     }
 
     fun setKeyboard(show: Boolean) {
+        keepKeyboardOpen = show
         val imm = getSystemService(InputMethodManager::class.java)
         if (show) {
             typer.requestFocus()
@@ -159,6 +169,15 @@ class TouchpadActivity : Activity() {
                 s.replace(0, s.length, " ")
                 typer.setSelection(1)
                 busy = false
+
+                if (keepKeyboardOpen) {
+                    typer.postDelayed({
+                        if (resumed && keepKeyboardOpen) {
+                            typer.requestFocus()
+                            getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, 0)
+                        }
+                    }, 60)
+                }
             }
         })
         typer.setOnEditorActionListener { _, _, _ -> desk()?.sendKey(KeyEvent.KEYCODE_ENTER); true }
