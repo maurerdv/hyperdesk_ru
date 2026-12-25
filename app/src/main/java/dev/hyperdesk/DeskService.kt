@@ -32,7 +32,6 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
     private val tick = object : Runnable {
         override fun run() {
             desk?.refresh()
-            // No helper yet (fresh boot, or it was killed): start it through Wireless debugging, quietly.
             if ((desk != null || bridge != null) && !ShellClient.connected) Adb.start(this@DeskService, quiet = true)
             handler.postDelayed(this, 2500)
         }
@@ -44,7 +43,6 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
         Apps.load(this)
         dm = getSystemService(DisplayManager::class.java)
         dm.registerDisplayListener(this, handler)
-        // Keep the start menu's app list current as apps are installed, updated and removed.
         registerReceiver(packages, android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
             addAction(android.content.Intent.ACTION_PACKAGE_REMOVED)
@@ -72,10 +70,6 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
     private fun isDesktopDisplay(d: Display) =
         d.displayId != Display.DEFAULT_DISPLAY && d.flags and Display.FLAG_PRESENTATION != 0 && d.flags and Display.FLAG_PRIVATE == 0
 
-    /**
-     * Android 17 keeps external monitors in mirroring mode, where apps may not open. There the desk runs on a
-     * desktop display of HyperDesk's own, shown on the monitor by a [Bridge].
-     */
     private fun needsBridge() = android.os.Build.VERSION.SDK_INT >= 37
 
     fun syncDisplays() {
@@ -111,10 +105,12 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
         for (d in longArrayOf(35, 90, 180)) handler.postDelayed({ desk?.refresh() }, d)
     }
 
-    /** Paste [text] into the focused text field on the given display (for characters that have no key, e.g. Cyrillic). */
+    /** Paste [text] into the focused text field on the given display and restore the previous clipboard afterwards. */
     fun pasteOn(displayId: Int, text: String) {
         try {
             val clip = getSystemService(android.content.ClipboardManager::class.java)
+            val previousClip = if (clip.hasPrimaryClip()) clip.primaryClip else null
+
             clip.setPrimaryClip(android.content.ClipData.newPlainText("", text))
             val node = (windowsOnAllDisplays.get(displayId) ?: emptyList()).firstNotNullOfOrNull {
                 it.root?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)
@@ -126,6 +122,17 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
                     ShellClient.request("key", displayId, KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON)
                 }, 25)
             }
+
+            // Restore the user's previous clipboard after the paste has completed
+            handler.postDelayed({
+                try {
+                    if (previousClip != null) {
+                        clip.setPrimaryClip(previousClip)
+                    } else if (android.os.Build.VERSION.SDK_INT >= 28) {
+                        clip.clearPrimaryClip()
+                    }
+                } catch (_: Exception) {}
+            }, 250)
         } catch (_: Exception) {
         }
     }
@@ -150,7 +157,6 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
         val d = desk ?: return
         when (event?.eventType) {
             AccessibilityEvent.TYPE_VIEW_FOCUSED, AccessibilityEvent.TYPE_VIEW_CLICKED -> {
-                // A text field picked on the monitor: bring up the phone's keyboard if there is no real one.
                 if (event.displayId != d.id || event.packageName == packageName) return
                 val editable = try { event.source?.isEditable == true } catch (_: Exception) { false }
                 d.onFieldFocus(editable, clicked = event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED)
