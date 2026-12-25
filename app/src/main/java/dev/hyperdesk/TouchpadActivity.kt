@@ -80,7 +80,7 @@ class TouchpadActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && keepKeyboardOpen) {
             typer.requestFocus()
-            getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_IMPLICIT)
+            getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
         }
     }
 
@@ -89,13 +89,26 @@ class TouchpadActivity : Activity() {
         super.onDestroy()
     }
 
+    /** Pulls Android's global input focus back to display 0 (phone) so the soft keyboard can open/stay open. */
+    private fun focusPhoneDisplay(then: () -> Unit) {
+        // Sending a harmless key/touch focus nudge to display 0 returns global input focus from the external monitor
+        ShellClient.request("sh", "input -d 0 keyevent 0") {
+            typer.post(then)
+        }
+    }
+
     fun setKeyboard(show: Boolean) {
         keepKeyboardOpen = show
         val imm = getSystemService(InputMethodManager::class.java)
         if (show) {
             typer.visibility = View.VISIBLE
-            typer.requestFocus()
-            typer.postDelayed({ imm.showSoftInput(typer, InputMethodManager.SHOW_IMPLICIT) }, 120)
+            focusPhoneDisplay {
+                typer.requestFocus()
+                typer.postDelayed({
+                    typer.requestFocus()
+                    imm.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
+                }, 80)
+            }
         } else {
             typer.visibility = View.GONE
             imm.hideSoftInputFromWindow(typer.windowToken, 0)
@@ -104,16 +117,14 @@ class TouchpadActivity : Activity() {
 
     private fun restoreFocusAfterSend() {
         if (!keepKeyboardOpen) return
-        // Re-focus display 0 after the monitor finishes receiving the pasted/typed text
         typer.postDelayed({
             if (!keepKeyboardOpen) return@postDelayed
-            open(this, keyboard = true)
-            typer.postDelayed({
+            focusPhoneDisplay {
                 if (keepKeyboardOpen) {
                     typer.requestFocus()
-                    getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_IMPLICIT)
+                    getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
                 }
-            }, 120)
+            }
         }, 120)
     }
 
@@ -241,7 +252,6 @@ class TouchpadActivity : Activity() {
 
     private fun toggleKeyboard() {
         val actuallyVisible = window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
-        // If the input field is visible, either re-show the closed IME or hide both if already visible
         if (keepKeyboardOpen && !actuallyVisible) {
             setKeyboard(true)
         } else {
