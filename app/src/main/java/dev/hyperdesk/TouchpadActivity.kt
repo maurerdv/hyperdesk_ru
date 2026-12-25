@@ -48,7 +48,9 @@ class TouchpadActivity : Activity() {
         fun hideKeyboard() { instance?.setKeyboard(false) }
 
         fun open(ctx: Context, keyboard: Boolean = false) {
-            val i = Intent(ctx, TouchpadActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("keyboard", keyboard)
+            val i = Intent(ctx, TouchpadActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .putExtra("keyboard", keyboard)
             val o = ActivityOptions.makeBasic()
             o.launchDisplayId = 0
             try { ctx.startActivity(i, o.toBundle()) } catch (_: Exception) {}
@@ -64,7 +66,11 @@ class TouchpadActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra("keyboard", false)) { wantKeyboard = true; if (resumed) setKeyboard(true) }
+        if (intent.getBooleanExtra("keyboard", false)) {
+            wantKeyboard = true
+            keepKeyboardOpen = true
+            if (resumed) setKeyboard(true)
+        }
     }
 
     override fun onPause() {
@@ -90,11 +96,22 @@ class TouchpadActivity : Activity() {
         val imm = getSystemService(InputMethodManager::class.java)
         if (show) {
             typer.requestFocus()
-            // The window may have only just gained focus; the keyboard request is ignored before that.
-            typer.postDelayed({ imm.showSoftInput(typer, 0) }, 120)
+            typer.postDelayed({ imm.showSoftInput(typer, 0) }, 100)
         } else {
             imm.hideSoftInputFromWindow(typer.windowToken, 0)
         }
+    }
+
+    private fun reclaimKeyboardFocus() {
+        if (!keepKeyboardOpen) return
+        // Re-assert display 0 focus if key injection shifted input focus to the external monitor
+        open(this, keyboard = true)
+        typer.postDelayed({
+            if (keepKeyboardOpen) {
+                typer.requestFocus()
+                getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, 0)
+            }
+        }, 80)
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density + 0.5f).toInt()
@@ -105,6 +122,7 @@ class TouchpadActivity : Activity() {
         Prefs.init(this)
         instance = this
         wantKeyboard = intent.getBooleanExtra("keyboard", false)
+        if (wantKeyboard) keepKeyboardOpen = true
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         val root = LinearLayout(this)
@@ -137,7 +155,6 @@ class TouchpadActivity : Activity() {
             buttons.addView(b, lp)
             return b
         }
-        // Hold these for a drag or a held right button, like the buttons under a laptop touchpad.
         button("Левая кнопка", 2f, onTouch = { down -> ShellClient.pointer(Pointer.BUTTON, BTN_LEFT, if (down) 1 else 0) })
         button("Правая кнопка", 2f, onTouch = { down -> ShellClient.pointer(Pointer.BUTTON, BTN_RIGHT, if (down) 1 else 0) })
         button("Клавиатура", 1.6f, onClick = ::toggleKeyboard)
@@ -156,31 +173,33 @@ class TouchpadActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable) {
                 if (busy) return
-                // The field always holds one space: shorter means backspace, longer means new characters.
                 val d = desk()
-                if (s.isEmpty()) d?.sendKey(KeyEvent.KEYCODE_DEL)
-                else if (s.length > 1) {
+                var sent = false
+                if (s.isEmpty()) {
+                    d?.sendKey(KeyEvent.KEYCODE_DEL)
+                    sent = true
+                } else if (s.length > 1) {
                     for (part in s.substring(1).split('\n').withIndex()) {
                         if (part.index > 0) d?.sendKey(KeyEvent.KEYCODE_ENTER)
                         if (part.value.isNotEmpty()) d?.typeText(part.value)
                     }
+                    sent = true
                 }
                 busy = true
                 s.replace(0, s.length, " ")
                 typer.setSelection(1)
                 busy = false
 
-                if (keepKeyboardOpen) {
-                    typer.postDelayed({
-                        if (resumed && keepKeyboardOpen) {
-                            typer.requestFocus()
-                            getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, 0)
-                        }
-                    }, 60)
+                if (sent && keepKeyboardOpen) {
+                    typer.postDelayed({ reclaimKeyboardFocus() }, 40)
                 }
             }
         })
-        typer.setOnEditorActionListener { _, _, _ -> desk()?.sendKey(KeyEvent.KEYCODE_ENTER); true }
+        typer.setOnEditorActionListener { _, _, _ ->
+            desk()?.sendKey(KeyEvent.KEYCODE_ENTER)
+            if (keepKeyboardOpen) typer.postDelayed({ reclaimKeyboardFocus() }, 40)
+            true
+        }
         root.addView(typer, LinearLayout.LayoutParams(1, 1))
 
         val frame = FrameLayout(this)
@@ -193,7 +212,6 @@ class TouchpadActivity : Activity() {
         }
         frame.addView(status, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply { leftMargin = dp(40); rightMargin = dp(40); bottomMargin = dp(60) })
         setContentView(frame)
-        // Keep clear of the status bar, the navigation buttons and the keyboard when it is up.
         frame.setOnApplyWindowInsetsListener { v, insets ->
             val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
             val ime = insets.getInsets(android.view.WindowInsets.Type.ime())
@@ -209,13 +227,18 @@ class TouchpadActivity : Activity() {
         window.attributes = lp
     }
 
-    private fun toggleKeyboard() =
-        setKeyboard(window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) != true)
+    private fun toggleKeyboard() {
+        val visible = window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
+        setKeyboard(!visible)
+    }
 
     override fun onResume() {
         super.onResume()
         resumed = true
-        if (wantKeyboard) { wantKeyboard = false; setKeyboard(true) }
+        if (wantKeyboard || keepKeyboardOpen) {
+            wantKeyboard = false
+            setKeyboard(true)
+        }
         val d = desk()
         when {
             d == null -> status?.text = "Подключите монитор чтобы использовать телефон в качестве тачпада."
@@ -267,7 +290,6 @@ class TouchpadActivity : Activity() {
                     moved = false
                     fingers = 1; maxFingers = 1
                     remX = 0f; remY = 0f
-                    // A second touch right after a tap starts a drag.
                     if (now - lastTapUp < 280) {
                         dragging = true
                         ShellClient.pointer(Pointer.BUTTON, BTN_LEFT, 1)
@@ -276,7 +298,6 @@ class TouchpadActivity : Activity() {
                 MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> {
                     fingers = e.pointerCount - if (e.actionMasked == MotionEvent.ACTION_POINTER_UP) 1 else 0
                     maxFingers = maxOf(maxFingers, e.pointerCount)
-                    // Re-anchor so the pointer does not jump when the number of fingers changes.
                     val skip = if (e.actionMasked == MotionEvent.ACTION_POINTER_UP) e.actionIndex else -1
                     var x = 0f; var y = 0f; var n = 0
                     for (i in 0 until e.pointerCount) if (i != skip) { x += e.getX(i); y += e.getY(i); n++ }
@@ -291,7 +312,6 @@ class TouchpadActivity : Activity() {
                     moved = true
                     lastX = x; lastY = y
                     if (e.pointerCount >= 2) {
-                        // Natural scrolling: content follows the fingers.
                         scrollX += dx; scrollY += dy
                         val step = dp(14).toFloat()
                         val v = (scrollY / step).toInt()
@@ -319,7 +339,6 @@ class TouchpadActivity : Activity() {
                     if (dragging) {
                         dragging = false
                         ShellClient.pointer(Pointer.BUTTON, BTN_LEFT, 0)
-                        // A quick second tap with no movement is a double-click: the press above plus this release was click two.
                         lastTapUp = 0
                     } else if (!moved && now - downTime < 260 && e.actionMasked == MotionEvent.ACTION_UP) {
                         val button = if (maxFingers >= 2) BTN_RIGHT else BTN_LEFT
