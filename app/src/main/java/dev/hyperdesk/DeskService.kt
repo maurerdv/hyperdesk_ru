@@ -7,6 +7,7 @@ import android.os.Looper
 import android.view.Display
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import dev.hyperdesk.shell.ShellClient
 
 class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
@@ -32,7 +33,6 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
     private val tick = object : Runnable {
         override fun run() {
             desk?.refresh()
-            // No helper yet (fresh boot, or it was killed): start it through Wireless debugging, quietly.
             if ((desk != null || bridge != null) && !ShellClient.connected) Adb.start(this@DeskService, quiet = true)
             handler.postDelayed(this, 2500)
         }
@@ -44,7 +44,6 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
         Apps.load(this)
         dm = getSystemService(DisplayManager::class.java)
         dm.registerDisplayListener(this, handler)
-        // Keep the start menu's app list current as apps are installed, updated and removed.
         registerReceiver(packages, android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
             addAction(android.content.Intent.ACTION_PACKAGE_REMOVED)
@@ -72,10 +71,6 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
     private fun isDesktopDisplay(d: Display) =
         d.displayId != Display.DEFAULT_DISPLAY && d.flags and Display.FLAG_PRESENTATION != 0 && d.flags and Display.FLAG_PRIVATE == 0
 
-    /**
-     * Android 17 keeps external monitors in mirroring mode, where apps may not open. There the desk runs on a
-     * desktop display of HyperDesk's own, shown on the monitor by a [Bridge].
-     */
     private fun needsBridge() = android.os.Build.VERSION.SDK_INT >= 37
 
     fun syncDisplays() {
@@ -119,9 +114,9 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
 
             clip.setPrimaryClip(android.content.ClipData.newPlainText("", text))
             val node = (windowsOnAllDisplays.get(displayId) ?: emptyList()).firstNotNullOfOrNull {
-                it.root?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)
+                it.root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
             }
-            val pasted = node?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_PASTE) == true
+            val pasted = node?.performAction(AccessibilityNodeInfo.ACTION_PASTE) == true
             if (!pasted) {
                 desk?.focusedTask()?.let { ShellClient.request("focus", it.id) }
                 handler.postDelayed({
@@ -159,19 +154,31 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
     override fun onDisplayRemoved(displayId: Int) = syncDisplays()
     override fun onDisplayChanged(displayId: Int) {}
 
+    private fun monitorHasEditableFocus(displayId: Int): Boolean {
+        return try {
+            (windowsOnAllDisplays.get(displayId) ?: emptyList()).any { w ->
+                val focused = w.root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                focused != null && (focused.isEditable || focused.className?.toString()?.contains("EditText", ignoreCase = true) == true)
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val d = desk ?: return
         when (event?.eventType) {
             AccessibilityEvent.TYPE_VIEW_FOCUSED, AccessibilityEvent.TYPE_VIEW_CLICKED -> {
-                if (event.displayId != d.id || event.packageName == packageName) return
+                if (event.packageName == packageName) return
+                val monitorWindows = try { windowsOnAllDisplays.get(d.id) ?: emptyList() } catch (_: Exception) { emptyList() }
+                val eventOnMonitor = event.displayId == d.id || monitorWindows.any { it.id == event.windowId }
+                if (!eventOnMonitor) return
+
                 val clicked = event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED
                 val editable = try {
                     val src = event.source
                     val isEditClass = event.className?.toString()?.contains("EditText", ignoreCase = true) == true
-                    val hasInputFocus = (windowsOnAllDisplays.get(d.id) ?: emptyList()).any {
-                        it.root?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)?.isEditable == true
-                    }
-                    src?.isEditable == true || isEditClass || hasInputFocus
+                    src?.isEditable == true || isEditClass || monitorHasEditableFocus(d.id)
                 } catch (_: Exception) {
                     false
                 }
@@ -179,13 +186,10 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
                     d.onFieldFocus(true, clicked = clicked)
                 } else if (clicked) {
                     handler.postDelayed({
-                        val stillNoInput = try {
-                            (windowsOnAllDisplays.get(d.id) ?: emptyList()).none {
-                                it.root?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)?.isEditable == true
-                            }
-                        } catch (_: Exception) { true }
-                        if (stillNoInput) d.onFieldFocus(false, clicked = true)
-                    }, 180)
+                        if (!monitorHasEditableFocus(d.id)) {
+                            d.onFieldFocus(false, clicked = true)
+                        }
+                    }, 200)
                 }
             }
             else -> scheduleRefresh()
