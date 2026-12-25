@@ -259,7 +259,7 @@ class Desk(val svc: DeskService, val display: Display, val captureId: Int = disp
     /** The system's own on-screen keyboard would open on the monitor itself; keep it off there while docked. */
     private fun setMonitorIme(hidden: Boolean) = ShellClient.request("imepolicy", id, if (hidden) 2 else 0)
 
-    /** Type text into whatever has keyboard focus on the monitor: as key presses if ASCII, otherwise by direct insert/paste. */
+        /** Type text into whatever has keyboard focus on the monitor: as key presses if ASCII, otherwise by pasting. */
     fun typeText(text: String) {
         if (text.all { it.code < 128 }) {
             ShellClient.request("text", id, text) { r -> if (r != "ok") svc.pasteOn(id, text) }
