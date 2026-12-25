@@ -31,6 +31,18 @@ import dev.hyperdesk.shell.ShellServer.Pointer
  * One finger moves the pointer, tap clicks, double-tap-and-hold drags, two fingers scroll, two-finger tap right-clicks.
  */
 class TouchpadActivity : Activity() {
+    /**
+     * Zero-UI translucent activity launched on Display 0 to force Android's WindowManager
+     * to transfer global display focus back from the external monitor to the phone.
+     */
+    class FocusGrabberActivity : Activity() {
+        override fun onCreate(savedInstanceState: Bundle?) {
+            super.onCreate(savedInstanceState)
+            finish()
+            overridePendingTransition(0, 0)
+        }
+    }
+
     companion object {
         private const val BTN_LEFT = 272
         private const val BTN_RIGHT = 273
@@ -49,6 +61,14 @@ class TouchpadActivity : Activity() {
             val i = Intent(ctx, TouchpadActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
                 .putExtra("keyboard", keyboard)
+            val o = ActivityOptions.makeBasic()
+            o.launchDisplayId = 0
+            try { ctx.startActivity(i, o.toBundle()) } catch (_: Exception) {}
+        }
+
+        fun grabDisplayFocus(ctx: Context) {
+            val i = Intent(ctx, FocusGrabberActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             val o = ActivityOptions.makeBasic()
             o.launchDisplayId = 0
             try { ctx.startActivity(i, o.toBundle()) } catch (_: Exception) {}
@@ -79,8 +99,14 @@ class TouchpadActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && keepKeyboardOpen) {
+            typer.visibility = View.VISIBLE
             typer.requestFocus()
-            getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
+            typer.postDelayed({
+                if (keepKeyboardOpen) {
+                    typer.requestFocus()
+                    getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
+                }
+            }, 60)
         }
     }
 
@@ -89,30 +115,22 @@ class TouchpadActivity : Activity() {
         super.onDestroy()
     }
 
-    /** Forces Android WindowManager to transfer global input focus back to Display 0 (the phone). */
-    private fun bringFocusToPhone(then: () -> Unit) {
-        ShellClient.request("sh", "am start --display 0 -f 0x20000000 -n ${packageName}/${TouchpadActivity::class.java.name}") {
-            typer.post(then)
-        }
-    }
-
     fun setKeyboard(show: Boolean) {
         keepKeyboardOpen = show
         val imm = getSystemService(InputMethodManager::class.java)
         if (show) {
             typer.visibility = View.VISIBLE
             typer.requestFocus()
-            imm.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
-            bringFocusToPhone {
-                if (keepKeyboardOpen) {
-                    typer.requestFocus()
-                    typer.postDelayed({
-                        if (keepKeyboardOpen) {
-                            typer.requestFocus()
-                            imm.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
-                        }
-                    }, 80)
-                }
+            if (hasWindowFocus()) {
+                typer.postDelayed({
+                    if (keepKeyboardOpen) {
+                        typer.requestFocus()
+                        imm.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
+                    }
+                }, 80)
+            } else {
+                // Global focus is currently on the external monitor; pull it back to Display 0
+                grabDisplayFocus(this)
             }
         } else {
             typer.visibility = View.GONE
@@ -124,16 +142,11 @@ class TouchpadActivity : Activity() {
         if (!keepKeyboardOpen) return
         typer.postDelayed({
             if (!keepKeyboardOpen) return@postDelayed
-            bringFocusToPhone {
-                if (keepKeyboardOpen) {
-                    typer.requestFocus()
-                    typer.postDelayed({
-                        if (keepKeyboardOpen) {
-                            typer.requestFocus()
-                            getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
-                        }
-                    }, 80)
-                }
+            if (hasWindowFocus()) {
+                typer.requestFocus()
+                getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
+            } else {
+                grabDisplayFocus(this)
             }
         }, 280)
     }
