@@ -66,13 +66,13 @@ class PairingService : Service() {
     private fun done() = ShellClient.connected && Sys.canWrite(this) && Sys.flagsOn(this)
 
     private fun text(): String = when {
-        done() -> "Setup finished. HyperDesk is ready."
+        done() -> "Настройка завершена. HyperDesk готов к работе."
         Adb.working && Adb.status.isNotEmpty() -> Adb.status
-        Adb.working -> "Finishing setup…"
-        Adb.status.startsWith("Pairing failed") || Adb.needsSecurityToggle -> Adb.status
+        Adb.working -> "Завершение настройки…"
+        Adb.status.startsWith("Ошибка сопряжения") || Adb.needsSecurityToggle -> Adb.status
         Adb.steps.any { it.state == 3 } -> Adb.status
-        Adb.pairingPort > 0 -> "Pairing dialog found. Enter the six-digit code below."
-        else -> "Open Wireless debugging and tap “Pair device with pairing code”. Keep that dialog open."
+        Adb.pairingPort > 0 -> "Обнаружен диалог сопряжения. Введите шестизначный код ниже."
+        else -> "Откройте раздел «Беспроводная отладка» и нажмите «Привязать устройство с помощью кода сопряжения». Оставьте это диалоговое окно открытым."
     }
 
     private val tick = object : Runnable {
@@ -101,7 +101,7 @@ class PairingService : Service() {
         )
         val b = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle("HyperDesk setup")
+            .setContentTitle("HyperDesk настройка")
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setOngoing(true)
@@ -112,9 +112,9 @@ class PairingService : Service() {
                 this, 1, Intent(this, PairingReceiver::class.java).setAction(ACTION_REPLY),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
-            val input = RemoteInput.Builder(KEY_CODE).setLabel("Six-digit pairing code").build()
+            val input = RemoteInput.Builder(KEY_CODE).setLabel("6-ти значный код сопряжения").build()
             b.addAction(
-                Notification.Action.Builder(null, "Enter pairing code", reply).addRemoteInput(input).build(),
+                Notification.Action.Builder(null, "Введите код сопряжения", reply).addRemoteInput(input).build(),
             )
         }
         return b.build()
@@ -129,8 +129,8 @@ class PairingReceiver : BroadcastReceiver() {
         val code = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(PairingService.KEY_CODE)?.toString().orEmpty().filter(Char::isDigit)
         val port = Adb.pairingPort
         when {
-            code.length != 6 -> Adb.note("The pairing code has six digits. Try again.")
-            port <= 0 -> Adb.note("Open “Pair device with pairing code” first, then enter the code while that dialog is showing.")
+            code.length != 6 -> Adb.note("Код сопряжения состоит из шести цифр. Попробуйте ещё раз.")
+            port <= 0 -> Adb.note("Откройте раздел «Сопряжение устройства с помощью кода», а затем, пока отображается соответствующее диалоговое окно, введите код.")
             else -> Adb.pair(ctx, port, code)
         }
     }
