@@ -14,7 +14,7 @@
 
     <application
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher
+        android:roundIcon="@mipmap/ic_launcher"
         android:label="HyperDesk2"
         android:theme="@android:style/Theme.DeviceDefault.DayNight">
 
