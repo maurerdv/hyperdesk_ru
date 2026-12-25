@@ -130,7 +130,7 @@ class PairingService : Service() {
                 this, 1, Intent(this, PairingReceiver::class.java).setAction(ACTION_REPLY),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
-            val label = if (Adb.pairingPort > 0) "6-значный код сопряжения" else "Код (или: код порт)"
+            val label = if (Adb.pairingPort > 0) "6-значный код сопряжения" else "Код (или: код и порт)"
             val input = RemoteInput.Builder(KEY_CODE).setLabel(label).build()
             b.addAction(
                 Notification.Action.Builder(null, "Введите код сопряжения", reply).addRemoteInput(input).build(),
