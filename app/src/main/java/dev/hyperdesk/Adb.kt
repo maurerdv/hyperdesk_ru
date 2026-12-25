@@ -313,7 +313,7 @@ object Adb {
     fun pair(ctx: Context, port: Int, code: String) {
         if (working) return
         working = true
-        status = "Pairing…"
+        status = "Сопряжение…"
         val app = ctx.applicationContext
         io.execute {
             try {
@@ -323,7 +323,7 @@ object Adb {
                 working = false
                 provision(app)
             } catch (t: Throwable) {
-                status = "Pairing failed: " + (t.message ?: t.toString()).take(160)
+                status = "Сопряжение не удалось: " + (t.message ?: t.toString()).take(160)
                 working = false
             }
         }
