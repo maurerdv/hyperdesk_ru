@@ -419,7 +419,7 @@ class MainActivity : ComponentActivity() {
                     Label("HyperDesk ${BuildConfig.VERSION_NAME} RU by MRD", 12.sp, C.dim, modifier = Modifier.weight(1f))
                     HoverBox(Modifier.height(30.dp), onClick = {
                         try {
-                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/${BuildConfig.REPO}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/maurerdv/hyperdesk_ru/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         } catch (_: Exception) {}
                     }) { Label("github.com", 12.sp, C.dim, modifier = Modifier.padding(horizontal = 8.dp)) }
                 }
