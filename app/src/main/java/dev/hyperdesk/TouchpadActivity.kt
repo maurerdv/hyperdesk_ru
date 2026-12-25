@@ -121,17 +121,8 @@ class TouchpadActivity : Activity() {
         if (show) {
             typer.visibility = View.VISIBLE
             typer.requestFocus()
-            if (hasWindowFocus()) {
-                typer.postDelayed({
-                    if (keepKeyboardOpen) {
-                        typer.requestFocus()
-                        imm.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
-                    }
-                }, 80)
-            } else {
-                // Global focus is currently on the external monitor; pull it back to Display 0
-                grabDisplayFocus(this)
-            }
+            // Always bounce through FocusGrabberActivity so global display focus returns to Display 0
+            grabDisplayFocus(this)
         } else {
             typer.visibility = View.GONE
             imm.hideSoftInputFromWindow(typer.windowToken, 0)
@@ -141,14 +132,10 @@ class TouchpadActivity : Activity() {
     private fun restoreFocusAfterSend() {
         if (!keepKeyboardOpen) return
         typer.postDelayed({
-            if (!keepKeyboardOpen) return@postDelayed
-            if (hasWindowFocus()) {
-                typer.requestFocus()
-                getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
-            } else {
+            if (keepKeyboardOpen) {
                 grabDisplayFocus(this)
             }
-        }, 280)
+        }, 320)
     }
 
     private fun sendComposedText() {
