@@ -13,8 +13,9 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <application
-        android:icon="@drawable/ic_launcher"
-        android:label="HyperDesk"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher
+        android:label="HyperDesk2"
         android:theme="@android:style/Theme.DeviceDefault.DayNight">
 
         <activity android:name=".MainActivity" android:exported="true">
