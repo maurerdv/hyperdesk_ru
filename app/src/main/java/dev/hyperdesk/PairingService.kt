@@ -31,8 +31,15 @@ class PairingService : Service() {
         @Volatile var running = false
             private set
 
+        @Volatile private var instance: PairingService? = null
+
         fun start(ctx: Context) {
             ctx.startForegroundService(Intent(ctx, PairingService::class.java))
+        }
+
+        /** Force immediate notification update so the RemoteInput spinner clears right after reply. */
+        fun refresh(ctx: Context) {
+            instance?.forceNotify()
         }
     }
 
@@ -45,18 +52,22 @@ class PairingService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         running = true
         started = SystemClock.uptimeMillis()
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel(CHANNEL, "Setup", NotificationManager.IMPORTANCE_HIGH))
         Adb.watchPairingPort(this)
-        startForeground(ID, build(text()), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        val initial = text()
+        lastText = initial
+        startForeground(ID, build(initial), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         handler.post(tick)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_NOT_STICKY
 
     override fun onDestroy() {
+        instance = null
         running = false
         handler.removeCallbacksAndMessages(null)
         Adb.stopWatching(this)
@@ -69,10 +80,17 @@ class PairingService : Service() {
         done() -> "Настройка завершена. HyperDesk готов к работе."
         Adb.working && Adb.status.isNotEmpty() -> Adb.status
         Adb.working -> "Завершение настройки…"
-        Adb.status.startsWith("Ошибка сопряжения") || Adb.needsSecurityToggle -> Adb.status
-        Adb.steps.any { it.state == 3 } -> Adb.status
-        Adb.pairingPort > 0 -> "Обнаружен диалог сопряжения. Введите шестизначный код ниже."
+        Adb.status.isNotEmpty() -> Adb.status
+        Adb.pairingPort > 0 -> "Обнаружен диалог сопряжения (порт ${Adb.pairingPort}). Введите шестизначный код ниже."
         else -> "Откройте раздел «Беспроводная отладка» и нажмите «Привязать устройство с помощью кода сопряжения». Оставьте это диалоговое окно открытым."
+    }
+
+    fun forceNotify() {
+        handler.post {
+            val t = text()
+            lastText = t
+            getSystemService(NotificationManager::class.java).notify(ID, build(t))
+        }
     }
 
     private val tick = object : Runnable {
@@ -112,7 +130,8 @@ class PairingService : Service() {
                 this, 1, Intent(this, PairingReceiver::class.java).setAction(ACTION_REPLY),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
-            val input = RemoteInput.Builder(KEY_CODE).setLabel("6-ти значный код сопряжения").build()
+            val label = if (Adb.pairingPort > 0) "6-значный код сопряжения" else "Код (или: код порт)"
+            val input = RemoteInput.Builder(KEY_CODE).setLabel(label).build()
             b.addAction(
                 Notification.Action.Builder(null, "Введите код сопряжения", reply).addRemoteInput(input).build(),
             )
@@ -126,12 +145,18 @@ class PairingReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action != PairingService.ACTION_REPLY) return
         Prefs.init(ctx)
-        val code = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(PairingService.KEY_CODE)?.toString().orEmpty().filter(Char::isDigit)
-        val port = Adb.pairingPort
+        val raw = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(PairingService.KEY_CODE)?.toString().orEmpty().trim()
+        val parts = raw.split(Regex("\\D+")).filter { it.isNotEmpty() }
+        val code = parts.firstOrNull().orEmpty()
+        val manualPort = parts.getOrNull(1)?.toIntOrNull() ?: 0
+        val port = if (manualPort in 1..65535) manualPort else Adb.pairingPort
+
         when {
             code.length != 6 -> Adb.note("Код сопряжения состоит из шести цифр. Попробуйте ещё раз.")
-            port <= 0 -> Adb.note("Откройте раздел «Сопряжение устройства с помощью кода», а затем, пока отображается соответствующее диалоговое окно, введите код.")
+            port <= 0 -> Adb.note("Порт не найден автоматически. Введите 6-значный код и 5-значный порт через пробел (например: 547129 40225).")
             else -> Adb.pair(ctx, port, code)
         }
+        // Always update the notification immediately so the reply spinner stops spinning
+        PairingService.refresh(ctx)
     }
 }
