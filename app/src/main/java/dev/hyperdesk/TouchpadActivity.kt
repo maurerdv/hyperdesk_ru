@@ -31,18 +31,6 @@ import dev.hyperdesk.shell.ShellServer.Pointer
  * One finger moves the pointer, tap clicks, double-tap-and-hold drags, two fingers scroll, two-finger tap right-clicks.
  */
 class TouchpadActivity : Activity() {
-    /**
-     * Zero-UI translucent activity launched on Display 0 to force Android's WindowManager
-     * to transfer global display focus back from the external monitor to the phone.
-     */
-    class FocusGrabberActivity : Activity() {
-        override fun onCreate(savedInstanceState: Bundle?) {
-            super.onCreate(savedInstanceState)
-            finish()
-            overridePendingTransition(0, 0)
-        }
-    }
-
     companion object {
         private const val BTN_LEFT = 272
         private const val BTN_RIGHT = 273
@@ -65,14 +53,6 @@ class TouchpadActivity : Activity() {
             o.launchDisplayId = 0
             try { ctx.startActivity(i, o.toBundle()) } catch (_: Exception) {}
         }
-
-        fun grabDisplayFocus(ctx: Context) {
-            val i = Intent(ctx, FocusGrabberActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-            val o = ActivityOptions.makeBasic()
-            o.launchDisplayId = 0
-            try { ctx.startActivity(i, o.toBundle()) } catch (_: Exception) {}
-        }
     }
 
     private lateinit var typer: EditText
@@ -81,6 +61,7 @@ class TouchpadActivity : Activity() {
     private var resumed = false
     private var wantKeyboard = false
     private var keepKeyboardOpen = false
+    private var lastShowRequest = 0L
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -99,14 +80,8 @@ class TouchpadActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && keepKeyboardOpen) {
-            typer.visibility = View.VISIBLE
             typer.requestFocus()
-            typer.postDelayed({
-                if (keepKeyboardOpen) {
-                    typer.requestFocus()
-                    getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
-                }
-            }, 60)
+            getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_IMPLICIT)
         }
     }
 
@@ -116,13 +91,21 @@ class TouchpadActivity : Activity() {
     }
 
     fun setKeyboard(show: Boolean) {
+        val now = SystemClock.uptimeMillis()
+        if (show && keepKeyboardOpen && now - lastShowRequest < 400) return
+        if (show) lastShowRequest = now
+
         keepKeyboardOpen = show
         val imm = getSystemService(InputMethodManager::class.java)
         if (show) {
             typer.visibility = View.VISIBLE
             typer.requestFocus()
-            // Always bounce through FocusGrabberActivity so global display focus returns to Display 0
-            grabDisplayFocus(this)
+            typer.postDelayed({
+                if (keepKeyboardOpen) {
+                    typer.requestFocus()
+                    imm.showSoftInput(typer, InputMethodManager.SHOW_IMPLICIT)
+                }
+            }, 100)
         } else {
             typer.visibility = View.GONE
             imm.hideSoftInputFromWindow(typer.windowToken, 0)
@@ -132,8 +115,15 @@ class TouchpadActivity : Activity() {
     private fun restoreFocusAfterSend() {
         if (!keepKeyboardOpen) return
         typer.postDelayed({
-            if (keepKeyboardOpen) {
-                grabDisplayFocus(this)
+            if (!keepKeyboardOpen) return@postDelayed
+            // Gentle focus reclaim on display 0 without launching new activities
+            ShellClient.request("sh", "input -d 0 keyevent KEYCODE_WAKEUP") {
+                typer.postDelayed({
+                    if (keepKeyboardOpen) {
+                        typer.requestFocus()
+                        getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_IMPLICIT)
+                    }
+                }, 80)
             }
         }, 320)
     }
@@ -263,6 +253,7 @@ class TouchpadActivity : Activity() {
     private fun toggleKeyboard() {
         val actuallyVisible = window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
         if (keepKeyboardOpen && !actuallyVisible) {
+            lastShowRequest = 0L
             setKeyboard(true)
         } else {
             setKeyboard(!keepKeyboardOpen)
@@ -274,6 +265,7 @@ class TouchpadActivity : Activity() {
         resumed = true
         if (wantKeyboard || keepKeyboardOpen) {
             wantKeyboard = false
+            lastShowRequest = 0L
             setKeyboard(true)
         }
         val d = desk()
