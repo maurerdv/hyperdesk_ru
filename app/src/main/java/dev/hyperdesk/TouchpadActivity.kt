@@ -118,7 +118,7 @@ class TouchpadActivity : Activity() {
 
         // Input bar above buttons: type full phrases, press Enter to send to the monitor.
         typer = EditText(this)
-        typer.hint = "Текст для отправки (Enter — отправить)..."
+        typer.hint = "Текст для отправки (Enter — отправить)"
         typer.setHintTextColor(0xFF6B7280.toInt())
         typer.setTextColor(0xFFFFFFFF.toInt())
         typer.textSize = 15f
