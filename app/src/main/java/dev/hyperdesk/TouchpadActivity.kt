@@ -89,25 +89,10 @@ class TouchpadActivity : Activity() {
         super.onDestroy()
     }
 
-    /** Taps directly on the center of [typer] on display 0, which natively pulls global input focus back to the phone and pops up the keyboard. */
-    private fun tapTyperField() {
-        if (!keepKeyboardOpen || typer.visibility != View.VISIBLE) return
-        val loc = IntArray(2)
-        typer.getLocationOnScreen(loc)
-        val cx = loc[0] + typer.width / 2
-        val cy = loc[1] + typer.height / 2
-        if (cx > 0 && cy > 0) {
-            ShellClient.request("sh", "input -d 0 tap $cx $cy") {
-                typer.post {
-                    if (keepKeyboardOpen) {
-                        typer.requestFocus()
-                        getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
-                    }
-                }
-            }
-        } else {
-            typer.requestFocus()
-            getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
+    /** Forces Android WindowManager to transfer global input focus back to Display 0 (the phone). */
+    private fun bringFocusToPhone(then: () -> Unit) {
+        ShellClient.request("sh", "am start --display 0 -f 0x20000000 -n ${packageName}/${TouchpadActivity::class.java.name}") {
+            typer.post(then)
         }
     }
 
@@ -117,11 +102,18 @@ class TouchpadActivity : Activity() {
         if (show) {
             typer.visibility = View.VISIBLE
             typer.requestFocus()
-            typer.postDelayed({
-                if (!keepKeyboardOpen) return@postDelayed
-                val visible = window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
-                if (!visible) tapTyperField() else imm.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
-            }, 150)
+            imm.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
+            bringFocusToPhone {
+                if (keepKeyboardOpen) {
+                    typer.requestFocus()
+                    typer.postDelayed({
+                        if (keepKeyboardOpen) {
+                            typer.requestFocus()
+                            imm.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
+                        }
+                    }, 80)
+                }
+            }
         } else {
             typer.visibility = View.GONE
             imm.hideSoftInputFromWindow(typer.windowToken, 0)
@@ -130,11 +122,20 @@ class TouchpadActivity : Activity() {
 
     private fun restoreFocusAfterSend() {
         if (!keepKeyboardOpen) return
-        // Wait until paste/key injection on the external monitor completes (~300ms), then tap the input bar on display 0
         typer.postDelayed({
             if (!keepKeyboardOpen) return@postDelayed
-            tapTyperField()
-        }, 350)
+            bringFocusToPhone {
+                if (keepKeyboardOpen) {
+                    typer.requestFocus()
+                    typer.postDelayed({
+                        if (keepKeyboardOpen) {
+                            typer.requestFocus()
+                            getSystemService(InputMethodManager::class.java)?.showSoftInput(typer, InputMethodManager.SHOW_FORCED)
+                        }
+                    }, 80)
+                }
+            }
+        }, 280)
     }
 
     private fun sendComposedText() {
