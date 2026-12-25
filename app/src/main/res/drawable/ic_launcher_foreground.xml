@@ -7,13 +7,13 @@
 
     <path
         android:fillColor="#FF6B00"
-        android:pathData="M26,29h56v34h-56z" />
+        android:pathData="M28.5,31.5h51v31h-51z" />
 
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M26,67h56v5h-56z" />
+        android:pathData="M28.5,66.5h51v4.5h-51z" />
 
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M44,75.5h20v4h-20z" />
+        android:pathData="M45,74.5h18v3.8h-18z" />
 </vector>
