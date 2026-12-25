@@ -34,7 +34,6 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
     private val tick = object : Runnable {
         override fun run() {
             desk?.refresh()
-            // No helper yet (fresh boot, or it was killed): start it through Wireless debugging, quietly.
             if ((desk != null || bridge != null) && !ShellClient.connected) Adb.start(this@DeskService, quiet = true)
             handler.postDelayed(this, 2500)
         }
@@ -46,7 +45,6 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
         Apps.load(this)
         dm = getSystemService(DisplayManager::class.java)
         dm.registerDisplayListener(this, handler)
-        // Keep the start menu's app list current as apps are installed, updated and removed.
         registerReceiver(packages, android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
             addAction(android.content.Intent.ACTION_PACKAGE_REMOVED)
@@ -74,10 +72,6 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
     private fun isDesktopDisplay(d: Display) =
         d.displayId != Display.DEFAULT_DISPLAY && d.flags and Display.FLAG_PRESENTATION != 0 && d.flags and Display.FLAG_PRIVATE == 0
 
-    /**
-     * Android 17 keeps external monitors in mirroring mode, where apps may not open. There the desk runs on a
-     * desktop display of HyperDesk's own, shown on the monitor by a [Bridge].
-     */
     private fun needsBridge() = android.os.Build.VERSION.SDK_INT >= 37
 
     fun syncDisplays() {
@@ -113,53 +107,61 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
         for (d in longArrayOf(35, 90, 180)) handler.postDelayed({ desk?.refresh() }, d)
     }
 
-    /** Insert [text] into the focused text field on the given display without closing the phone's keyboard. */
+    /** Insert [text] into the focused text field on the given display (works for Cyrillic & any layout). */
     fun pasteOn(displayId: Int, text: String) {
         try {
             val windows = windowsOnAllDisplays.get(displayId) ?: emptyList()
             val node = windows.firstNotNullOfOrNull {
                 it.root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
             } ?: windows.firstNotNullOfOrNull { w ->
-                findEditableNode(w.root)
-            } ?: return
+                findEditableNode(w.root, focusedOnly = true)
+            } ?: windows.firstNotNullOfOrNull { w ->
+                findEditableNode(w.root, focusedOnly = false)
+            }
 
-            // 1. Try direct text insertion via ACTION_SET_TEXT (fastest, works for Cyrillic, does not touch clipboard)
-            val supportsSetText = node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }
-            if (supportsSetText && !node.isPassword) {
-                val current = node.text?.toString() ?: ""
-                // Ignore hint text when field is empty
-                val actualText = if (node.isShowingHintText) "" else current
-                val start = node.textSelectionStart.takeIf { it in 0..actualText.length } ?: actualText.length
-                val end = node.textSelectionEnd.takeIf { it in start..actualText.length } ?: start
-                val updated = actualText.substring(0, start) + text + actualText.substring(end)
+            if (node != null) {
+                val supportsSetText = node.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }
+                if (supportsSetText && !node.isPassword) {
+                    val current = node.text?.toString() ?: ""
+                    val actualText = if (node.isShowingHintText) "" else current
+                    val start = node.textSelectionStart.takeIf { it in 0..actualText.length } ?: actualText.length
+                    val end = node.textSelectionEnd.takeIf { it in start..actualText.length } ?: start
+                    val updated = actualText.substring(0, start) + text + actualText.substring(end)
 
-                val args = Bundle().apply {
-                    putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, updated)
-                }
-                if (node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
-                    val newCursor = start + text.length
-                    val selArgs = Bundle().apply {
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, newCursor)
-                        putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, newCursor)
+                    val args = Bundle().apply {
+                        putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, updated)
                     }
-                    node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
-                    return
+                    if (node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
+                        val newCursor = start + text.length
+                        val selArgs = Bundle().apply {
+                            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, newCursor)
+                            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, newCursor)
+                        }
+                        node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs)
+                        return
+                    }
                 }
             }
 
-            // 2. Fallback: Clipboard + ACTION_PASTE (for WebView / Chrome / custom fields)
+            // Fallback: put into clipboard and trigger both ACTION_PASTE and hardware Ctrl+V on target display
             val clip = getSystemService(android.content.ClipboardManager::class.java)
             clip.setPrimaryClip(android.content.ClipData.newPlainText("", text))
-            node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+            val pasted = node?.performAction(AccessibilityNodeInfo.ACTION_PASTE) == true
+            if (!pasted) {
+                desk?.focusedTask()?.let { ShellClient.request("focus", it.id) }
+                handler.postDelayed({
+                    ShellClient.request("key", displayId, KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON)
+                }, 25)
+            }
         } catch (_: Exception) {
         }
     }
 
-    private fun findEditableNode(root: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+    private fun findEditableNode(root: AccessibilityNodeInfo?, focusedOnly: Boolean): AccessibilityNodeInfo? {
         if (root == null) return null
-        if (root.isEditable && root.isFocused) return root
+        if (root.isEditable && (!focusedOnly || root.isFocused)) return root
         for (i in 0 until root.childCount) {
-            val found = findEditableNode(root.getChild(i))
+            val found = findEditableNode(root.getChild(i), focusedOnly)
             if (found != null) return found
         }
         return null
@@ -187,7 +189,6 @@ class DeskService : AccessibilityService(), DisplayManager.DisplayListener {
             AccessibilityEvent.TYPE_VIEW_FOCUSED, AccessibilityEvent.TYPE_VIEW_CLICKED -> {
                 if (event.displayId != d.id || event.packageName == packageName) return
                 val editable = try { event.source?.isEditable == true } catch (_: Exception) { false }
-                // Only auto-open keyboard when an editable field is clicked/focused; never force-hide while user is typing
                 if (editable) {
                     d.onFieldFocus(true, clicked = event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED)
                 }
